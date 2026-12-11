@@ -1,0 +1,5 @@
+# Copy this file to application-local.properties in the backend directory.
+# Replace this example password with the password for your local PostgreSQL role.
+spring.datasource.url=jdbc:postgresql://localhost:5432/connectcrm
+spring.datasource.username=connectcrm
+spring.datasource.password=replace-with-your-local-password

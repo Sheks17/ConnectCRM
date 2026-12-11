@@ -1,0 +1,25 @@
+# Dependencies and generated output
+node_modules/
+dist/
+target/
+coverage/
+*.tsbuildinfo
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+application-local.properties
+application-local.yml
+application-local.yaml
+
+# Editor and operating system files
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+*.log
+
+# Local verification tools
+.tools/
+
