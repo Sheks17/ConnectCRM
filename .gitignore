@@ -23,3 +23,18 @@ Thumbs.db
 # Local verification tools
 .tools/
 
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+application-local.properties
+application-local.yml
+application-local.yaml
+*.pem
+*.key
+
+# Generated files
+node_modules/
+dist/
+target/

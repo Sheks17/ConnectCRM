@@ -1,61 +1,47 @@
 # ConnectCRM
 
-A CRM learning project built with Vue 3 and Spring Boot. This initial version provides a dashboard, routing, a shared connection store, and a backend health endpoint connected to PostgreSQL. Customer management is the next feature; customer records and authentication are not implemented yet.
+A simple CRM learning project built with Vue and Spring Boot. See [AGENTS.md](AGENTS.md) for development standards and [CONTRIBUTING.md](CONTRIBUTING.md) for manual Git instructions.
 
 ## Stack and architecture
 
-- Frontend: Vue 3 Composition API, TypeScript, Pinia, Vue Router, Vite, and Vitest.
-- Backend: Java 21, Spring Boot 4.2, Spring MVC, Spring Data JPA, and JUnit.
-- Database: PostgreSQL for local application runs; an isolated H2 database for automated backend tests only.
+- Vue 3 Composition API, TypeScript, Pinia, Vue Router, and Vite.
+- Java 21, Spring Boot 4.2, Spring Data JPA, and PostgreSQL.
+- Vitest for frontend tests and JUnit for backend tests.
 
-The application has one frontend and one monolithic backend. Components render the interface, stores hold shared state, and frontend services make HTTP requests. Future backend features will use controller → service → repository layers, with entities for persistence and DTOs for request/response data.
+One frontend and one monolithic backend. Frontend views use components, Pinia stores, and HTTP services. Backend features use controller → service → repository layers with entities and request/response DTOs.
 
 ```text
-ConnectCRM/
-├── frontend/
-│   └── src/
-│       ├── assets/       # Shared styles
-│       ├── components/   # Reusable UI
-│       ├── views/        # Route pages
-│       ├── stores/       # Pinia state
-│       ├── services/     # HTTP calls
-│       ├── router/       # Route definitions
-│       └── types/        # Shared TypeScript types
-├── backend/
-│   ├── .mvn/wrapper/     # Maven wrapper configuration
-│   ├── src/main/java/com/connectcrm/
-│   │   ├── controller/
-│   │   ├── service/
-│   │   ├── repository/
-│   │   ├── entity/
-│   │   ├── dto/
-│   │   └── exception/
-│   ├── src/main/resources/
-│   └── src/test/
-├── AGENTS.md
-└── README.md
+frontend/src/                # components, views, stores, services, router, types, assets
+backend/src/main/java/com/connectcrm/
+                            # controller, service, repository, entity, dto, exception
+backend/src/main/resources/  # application configuration and database migrations
+backend/src/test/            # backend tests and test configuration
 ```
 
-The backend layer folders contain placeholders until their first feature needs them. Spring Boot Actuator supplies `GET /api/health`, including a database connectivity check, without a custom health controller. Only health is exposed, and database details are omitted from its response.
+## Features
 
-## Prerequisites
+- Create, list, view, edit, and delete customer records.
+- Customer ID, first/last name, email, phone, company, status, and creation date.
+- Lead, Active, and Inactive statuses; names and email are required, phone/company are optional.
+- Client/server validation, unique emails, loading states, retryable errors, and delete confirmation.
+- Dashboard with a backend and database connection check.
 
-- Node.js 24.12 or newer in the Node 24 release line, with npm.
-- JDK 21 or 25, with `JAVA_HOME` pointing to the JDK and Java on `PATH`.
-- PostgreSQL 17 or newer, running locally, with access to the `postgres` administrator account.
-- Git for your manual commits and pushes.
+Customer data and request state live in Pinia. IDs and creation dates are assigned by the backend. Emails are trimmed and lowercased. Authentication, interactions, tasks, search, and deployment are not implemented in this local portfolio version.
 
-Maven does not need to be installed globally. The checked-in Maven wrapper downloads Maven on first use. Both npm installation and the first Maven run need internet access.
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET / POST | `/api/customers` | List / create customers |
+| GET / PUT / DELETE | `/api/customers/{id}` | View / update / delete a customer |
 
-## 1. Create the local PostgreSQL database
+The API returns 201 for creation, 204 for deletion, 400 for invalid input, 404 for missing records, and 409 for duplicate emails. Validation errors include a `message` and `fieldErrors` map.
 
-Open PostgreSQL's SQL Shell (`psql`) or run this in a terminal where `psql` is on `PATH`:
+## Local setup
 
-```sh
-psql -U postgres -h localhost
-```
+Install Node.js 24.12+ (Node 24), JDK 21 or 25, and PostgreSQL 17+. Set `JAVA_HOME` to your JDK. The included Maven wrapper downloads Maven automatically; first-time dependency installation needs internet access.
 
-Run the following in `psql`. The `\password` command prompts for a password; use that same password in the backend configuration below.
+### 1. Create a database
+
+Open SQL Shell (`psql`) or run `psql -U postgres -h localhost`, then enter:
 
 ```sql
 CREATE ROLE connectcrm WITH LOGIN;
@@ -64,9 +50,9 @@ CREATE DATABASE connectcrm OWNER connectcrm;
 \q
 ```
 
-These commands are for a new local database. If the role or database already exists, reuse it and adjust the connection settings instead of recreating it.
+Choose a password at the prompt. Reuse an existing database/role if you already created them.
 
-## 2. Configure and start the backend
+### 2. Start the backend
 
 From the project root in PowerShell:
 
@@ -75,47 +61,37 @@ cd backend
 Copy-Item application-local.properties.example application-local.properties
 ```
 
-Edit `backend/application-local.properties`, replacing the example password with the password you chose. This file is ignored by Git. The example contains:
+Skip the copy if your local file already exists. Edit the copied file with your database settings:
 
 ```properties
 spring.datasource.url=jdbc:postgresql://localhost:5432/connectcrm
 spring.datasource.username=connectcrm
-spring.datasource.password=replace-with-your-local-password
+spring.datasource.password=your-local-password
 ```
 
-Then, from the `backend` directory:
+The local file is ignored by Git. Run from the `backend` directory so Spring can find it:
 
 ```powershell
 .\mvnw.cmd spring-boot:run
 ```
 
-For macOS/Linux, use `cp application-local.properties.example application-local.properties`, edit the copied file, then run `sh ./mvnw spring-boot:run`.
+On macOS/Linux, use `cp` to copy the example and `sh ./mvnw spring-boot:run`. Alternatively, omit the local file and set `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` in the backend environment.
 
-Keep this terminal open. The backend listens on [localhost:8080](http://localhost:8080). Open [the health endpoint](http://localhost:8080/api/health); a working backend and database return:
+Check [localhost:8080/api/health](http://localhost:8080/api/health): `{"status":"UP"}` confirms the application and database are healthy. If startup fails, check PostgreSQL is running and the credentials match. Keep the backend terminal open.
 
-```json
-{"status":"UP"}
-```
+Flyway applies the versioned SQL migration in `backend/src/main/resources/db/migration` on startup. JPA then validates the schema (`ddl-auto=validate`); it does not recreate existing customer data. Add a new migration for future schema changes instead of editing an applied migration. See [Spring's migration documentation](https://docs.spring.io/spring-boot/how-to/data-initialization.html).
 
-The backend reads the local file relative to its working directory, so always run these commands inside `backend`. Alternatively, omit the local file and set `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` in the backend process environment. Standard Spring `SPRING_DATASOURCE_*` environment variables can also override datasource properties.
+### 3. Start the frontend
 
-JPA uses `ddl-auto=validate`; it will not create, update, or delete your tables. This scaffold has no entities, so an empty database is sufficient. Add explicit schema changes with the first persistence feature.
+In another terminal, from the project root:
 
-## 3. Start the frontend
-
-Open a second terminal at the project root:
-
-```powershell
+```sh
 cd frontend
 npm ci
 npm run dev
 ```
 
-Open [ConnectCRM on localhost:5173](http://localhost:5173). The dashboard checks the connection automatically. Use **Check connection** to retry after starting the backend.
-
-Vite proxies `/api` requests to `http://localhost:8080`, so the browser uses one origin and no permissive CORS configuration is needed. The proxy is defined in `frontend/vite.config.ts` for development and local preview. There are no frontend secrets or required frontend environment variables.
-
-Stop each server with **Ctrl+C** in its terminal.
+Open [localhost:5173](http://localhost:5173). Vite forwards `/api` requests to port 8080; no frontend secrets or CORS changes are needed. If you change the backend port, update the proxy targets in `frontend/vite.config.ts`. Stop servers with **Ctrl+C**.
 
 ## Tests and builds
 
@@ -126,72 +102,14 @@ npm test
 npm run build
 ```
 
-`npm test` runs Vitest once. `npm run test:unit` runs in watch mode. Tests cover health requests, connection failures, retry behavior, and the connection UI. The build checks TypeScript and writes the production frontend to `frontend/dist`.
-
 From `backend` in PowerShell:
 
 ```powershell
 .\mvnw.cmd verify
 ```
 
-On macOS/Linux, use `sh ./mvnw verify`. JUnit tests load the application with the `test` profile and an in-memory H2 database, check the health endpoint, and confirm that other management endpoints are not exposed. These tests do not require or modify a PostgreSQL database, and do not replace a real PostgreSQL smoke check.
+Use `sh ./mvnw verify` on macOS/Linux. Backend tests use isolated H2 databases and do not modify your local PostgreSQL data. A real PostgreSQL smoke check is separate from these automated tests.
 
-The backend build writes `backend/target/connectcrm-0.0.1-SNAPSHOT.jar`. To run it from `backend` with your local PostgreSQL configuration:
+Tests cover customer CRUD, input normalization and validation, duplicate emails, missing records, Pinia loading/error states, stale requests, and customer forms. For a PostgreSQL smoke check, add a disposable customer through the UI, edit it, reload to confirm persistence, then delete it and confirm it disappears from the list.
 
-```sh
-java -jar target/connectcrm-0.0.1-SNAPSHOT.jar
-```
-
-For a local preview of the built frontend, run `npm run preview` in `frontend` and open [localhost:4173](http://localhost:4173), with the backend still running. A deployment will need to serve the built frontend, forward `/api` to the backend, and fall back to `index.html` for frontend routes.
-
-## Troubleshooting
-
-- **Java or JAVA_HOME errors:** confirm `java -version` and `javac -version` report JDK 21 or 25, then open a new terminal after updating environment variables.
-- **Connection refused or database authentication failure:** start PostgreSQL, check port 5432, and confirm the database name, role, and password in the ignored local configuration file.
-- **Unresolved DB_PASSWORD:** create the local configuration file as above, or set `DB_PASSWORD` before launching the backend. Run from the `backend` directory.
-- **Dashboard says connection unavailable:** check the backend terminal and `http://localhost:8080/api/health`, then retry. Health requests time out after five seconds.
-- **Port already in use:** stop the existing process or update the relevant port configuration. If the backend port changes, also update both Vite proxy targets.
-- **psql not found on Windows:** use the SQL Shell installed with PostgreSQL, or add PostgreSQL's `bin` directory to `PATH`.
-
-## Review, commit, and push manually
-
-No commits or pushes are performed automatically. If this folder is not yet a Git repository, run the following from the project root:
-
-```sh
-git init -b main
-```
-
-Set your identity for this repository, replacing both placeholders. Use an email associated with your GitHub account (or your GitHub-provided private email) if you want GitHub to associate your commits with that account.
-
-```sh
-git config user.name "Your Name"
-git config user.email "your-email@example.com"
-git config --get user.name
-git config --get user.email
-```
-
-Review and stage the files yourself. Check that local passwords and generated folders are excluded before committing:
-
-```sh
-git status --short
-git add .
-git diff --cached --stat
-git diff --cached
-git commit -m "feat: initialize ConnectCRM frontend and backend"
-```
-
-Create an empty GitHub repository, replace the URL below, then push:
-
-```sh
-git remote add origin https://github.com/YOUR_USERNAME/ConnectCRM.git
-git push -u origin main
-```
-
-If you already have an `origin` remote, inspect it with `git remote -v` instead of adding it again. Git records the configured author name and email when you **commit**; pushing uploads those commits using your authenticated account. Do not rewrite existing attribution to conceal AI involvement.
-
-## References
-
-- [Vue quick start](https://vuejs.org/guide/quick-start)
-- [Spring Boot system requirements](https://docs.spring.io/spring-boot/system-requirements.html)
-- [Spring Boot health and management endpoints](https://docs.spring.io/spring-boot/reference/actuator/endpoints.html)
-- [Project development guidelines](AGENTS.md)
+The frontend build is in `frontend/dist`; the backend JAR is in `backend/target`. From `backend`, run `java -jar target/connectcrm-0.0.1-SNAPSHOT.jar`. From `frontend`, run `npm run preview` to preview the build on port 4173 with the backend running.

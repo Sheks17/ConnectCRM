@@ -8,6 +8,7 @@ import '@/assets/main.css'
     <RouterLink class="brand" to="/">Connect<span>CRM</span></RouterLink>
     <nav aria-label="Main navigation">
       <RouterLink to="/">Dashboard</RouterLink>
+      <RouterLink to="/customers">Customers</RouterLink>
     </nav>
   </header>
   <main class="page">
